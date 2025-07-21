@@ -5,20 +5,26 @@ import PackageDescription
 
 let package = Package(
   name: "UUIDV7",
-  platforms: [.visionOS(.v1), .iOS(.v12)],
+  platforms: [.visionOS(.v1), .iOS(.v12), .macOS(.v12)],
   products: [
-    // Products define the executables and libraries a package produces, making them visible to other packages.
-    .library(
-      name: "UUIDV7",
-      targets: ["UUIDV7"])
+    .library(name: "UUIDV7", targets: ["UUIDV7"])
+  ],
+  dependencies: [
+    .package(url: "https://github.com/realm/SwiftLint.git", from: "0.59.1")
   ],
   targets: [
-    // Targets are the basic building blocks of a package, defining a module or a test suite.
-    // Targets can depend on other targets in this package and products from dependencies.
     .target(
-      name: "UUIDV7"),
+      name: "UUIDV7",
+      plugins: [
+        .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLint")
+      ]
+    ),
     .testTarget(
       name: "UUIDV7Tests",
-      dependencies: ["UUIDV7"])
+      dependencies: ["UUIDV7"],
+      plugins: [
+        .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLint")
+      ]
+    )
   ]
 )

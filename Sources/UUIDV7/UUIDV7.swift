@@ -5,35 +5,47 @@
 import Foundation
 
 public extension UUID {
+    /// Generate a raw UUIDv7 value at a given date
+    @inlinable
+    static func uuidV7(at date: Date = .init()) -> UUID {
+        // Big-endian millisecond timestamp
+        let unixMS = UInt64(date.timeIntervalSince1970 * 1_000).bigEndian
 
-  /// Generate a UUID Version 7 string
-  /// - Parameter withHyphens: Format the string with hypens
-  /// - Returns: A UUID Version 7 string
-  static func uuidV7String(withHyphens: Bool = true) -> String {
-    let timestamp = Date().timeIntervalSince1970
-    let unixTimeMilliseconds = UInt64(timestamp * 1000)
-    let timeBytes = unixTimeMilliseconds.bigEndianData.suffix(6) // First 6 bytes for the timestamp
+        // Allocate 16 bytes up front
+        var raw = Data(count: 16)
+        raw.withUnsafeMutableBytes { ptr in
+            let bytes = ptr.bindMemory(to: UInt8.self)
 
-    // Prepare the random part (10 bytes to complete the UUID)
-    let randomBytes = Data((0..<10).map { _ in UInt8.random(in: 0...255) })
+            // Timestamp bytes (take last 6 of the 8)
+            withUnsafeBytes(of: unixMS) { tsPtr in
+                let timestampBytes = tsPtr.bindMemory(to: UInt8.self)
+                for offset in 0..<6 {
+                    bytes[offset] = timestampBytes[offset + 2]
+                }
+            }
 
-    // Combine parts
-    var uuidBytes = Data()
-    uuidBytes.append(contentsOf: timeBytes)
-    uuidBytes.append(contentsOf: randomBytes)
+            // Fill the rest with randomness
+            for offset in 6..<16 {
+                bytes[offset] = UInt8.random(in: 0...255)
+            }
 
-    // Ensure we have a total of 16 bytes
-    assert(uuidBytes.count == 16, "UUID must be exactly 16 bytes")
+            // Set version (7) & RFC-4122 variant
+            bytes[6] = (bytes[6] & 0x0F) | 0x70
+            bytes[8] = (bytes[8] & 0x3F) | 0x80
+        }
 
-    // Set version (7) in the version byte
-    uuidBytes[6] = (uuidBytes[6] & 0x0F) | 0x70
+        precondition(raw.count == 16, "UUID must be exactly 16 bytes")
 
-    // Set the UUID variant (10xx for standard UUIDs)
-    uuidBytes[8] = (uuidBytes[8] & 0x3F) | 0x80
+        return raw.withUnsafeBytes {
+            UUID(uuid: $0.load(as: uuid_t.self))
+        }
+    }
 
-    // Convert to hexadecimal string
-    let uuidString = uuidBytes.map { String(format: "%02x", $0) }.joined()
-
-    return withHyphens ? uuidString.insertHyphens() : uuidString
-  }
+    /// Generate a UUIDv7 string (lowercased, togglable hyphens) at a given date
+    @inlinable
+    static func uuidV7String(at date: Date = .init(), withHyphens: Bool = true) -> String {
+        let uuid = uuidV7(at: date)
+        let string = uuid.uuidString.lowercased()
+        return withHyphens ? string : string.replacingOccurrences(of: "-", with: "")
+    }
 }
