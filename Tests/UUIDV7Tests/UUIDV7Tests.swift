@@ -2,12 +2,14 @@
 //  Copyright © nthState Ltd. 2024. All rights reserved.
 //
 
-@testable import UUIDV7
-import XCTest
+import Foundation
+import Testing
+import UUIDV7
 
-final class UUIDv7GeneratorTests: XCTestCase {
-
-  func testGeneratedUUIDv7IsValidFormat() {
+@Suite
+struct UUIDv7GeneratorTests {
+  @Test
+  func generatedUUIDv7IsValidFormat() {
     let uuid = UUID.uuidV7String()
 
     print("UUID: \(uuid)")
@@ -18,28 +20,30 @@ final class UUIDv7GeneratorTests: XCTestCase {
     let range = NSRange(location: 0, length: uuid.count)
     let matches = regex?.numberOfMatches(in: uuid, options: [], range: range)
 
-    XCTAssertEqual(matches, 1, "Generated UUIDv7 should match the expected format")
+    #expect(matches == 1, "Generated UUIDv7 should match the expected format")
   }
 
-  func testGeneratedUUIDv7IsDifferentEachTime() {
+  @Test
+  func generatedUUIDv7IsDifferentEachTime() {
     let uuid1 = UUID.uuidV7String()
     let uuid2 = UUID.uuidV7String()
 
     print("UUID:1 \(uuid1)")
     print("UUID:2 \(uuid2)")
 
-    XCTAssertNotEqual(uuid1, uuid2, "Generated UUIDv7 should be different each time")
+    #expect(uuid1 != uuid2, "Generated UUIDv7 should be different each time")
   }
 
-  func testGeneratedUUIDv7IsLexicallyTimeSortable() {
+  @Test
+  func generatedUUIDv7IsLexicallyTimeSortable() async throws {
     let uuid1 = UUID.uuidV7String()
-    Thread.sleep(forTimeInterval: 0.05) // Wait for a few milliseconds
+    try await Task.sleep(nanoseconds: 5)  // Wait for a few milliseconds
     let uuid2 = UUID.uuidV7String()
 
     print("UUID:1 \(uuid1)")
     print("UUID:2 \(uuid2)")
 
     // Directly compare the string representations
-    XCTAssertLessThan(uuid1, uuid2, "UUIDv7s should be lexically time-sortable")
+    #expect(uuid1 < uuid2, "UUIDv7s should be lexically time-sortable")
   }
 }
