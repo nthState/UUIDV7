@@ -4,15 +4,15 @@
 
 import Foundation
 
-public extension UUID {
+extension UUID {
 
   /// Generate a UUID Version 7 string
   /// - Parameter withHyphens: Format the string with hypens
   /// - Returns: A UUID Version 7 string
-  static func uuidV7String(withHyphens: Bool = true) -> String {
+  public static func uuidV7String(withHyphens: Bool = true) -> String {
     let timestamp = Date().timeIntervalSince1970
     let unixTimeMilliseconds = UInt64(timestamp * 1000)
-    let timeBytes = unixTimeMilliseconds.bigEndianData.suffix(6) // First 6 bytes for the timestamp
+    let timeBytes = unixTimeMilliseconds.bigEndianData.suffix(6)  // First 6 bytes for the timestamp
 
     // Prepare the random part (10 bytes to complete the UUID)
     let randomBytes = Data((0..<10).map { _ in UInt8.random(in: 0...255) })
